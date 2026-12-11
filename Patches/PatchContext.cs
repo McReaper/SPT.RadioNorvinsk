@@ -11,6 +11,7 @@ internal static class PatchContext
 {
     internal static SessionTracker Sessions;
     internal static RaidReporter Raids;
+    internal static BotRoster Bots;
     internal static LevelTracker Levels;
     internal static ISptLogger<RadioNorvinskMod> Logger;
 

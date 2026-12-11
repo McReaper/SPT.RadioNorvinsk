@@ -29,6 +29,10 @@ internal sealed class Locale
     // Its weeks start on Monday, at the same hour.
     private static readonly TimeSpan DayStart = TimeSpan.FromHours(5);
 
+    // Every line the radio opens with its own voice starts with this icon. From midnight to the day's start, it gives way
+    // to formats.nightIcon: the night show, still on the evening before.
+    private const string RadioIcon = "📻";
+
     private static readonly Dictionary<string, DayOfWeek> DayNames =
         Enum.GetValues<DayOfWeek>().ToDictionary(day => day.ToString(), StringComparer.OrdinalIgnoreCase);
 
@@ -89,12 +93,13 @@ internal sealed class Locale
     /// <summary>
     /// One line of the first key in <paramref name="keys"/> that has any today, with each <c>{name}</c> placeholder
     /// replaced. A key says this week's share of its lines, plus its lines for the day of the week: each of them once,
-    /// in random order, before any comes back, and never the same one twice in a row. Null when none of the keys has a
-    /// line.
+    /// in random order, before any comes back, and never the same one twice in a row. From midnight to 05:00, a line
+    /// that opens with 📻 opens with <c>formats.nightIcon</c> instead. Null when none of the keys has a line.
     /// </summary>
     public string Line(IEnumerable<string> keys, params (string Name, string Value)[] values)
     {
-        var today = (_clock() - DayStart).Date;
+        var now = _clock();
+        var today = (now - DayStart).Date;
         foreach (var key in keys)
         {
             var pool = Pool(key, today);
@@ -109,10 +114,19 @@ internal sealed class Locale
                 line = Draw(key, pool);
             }
 
-            return Fill(line, values);
+            return AtNight(Fill(line, values), now);
         }
 
         return null;
+    }
+
+    // Deaths keep their 💀 and 🎯 at night: they say what happened, the messages around them say it's night.
+    private string AtNight(string line, DateTime now)
+    {
+        var icon = Text("formats", "nightIcon");
+        return now.TimeOfDay < DayStart && !string.IsNullOrEmpty(icon) && line.StartsWith(RadioIcon, StringComparison.Ordinal)
+            ? icon + line[RadioIcon.Length..]
+            : line;
     }
 
     /// <summary>An entry of a section (<c>maps</c>, <c>roles</c>, <c>labels</c>...), or null.</summary>

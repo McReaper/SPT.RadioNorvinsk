@@ -73,8 +73,9 @@ internal sealed class Chronicler(EventsConfig events, Locale locale, Names names
     }
 
     /// <summary>
-    /// One message per player leaving a PMC raid: how it ended, then the bosses they killed and the level they
-    /// reached. When the outcome's switch is off, the first boss, or else the level, opens the message.
+    /// One message per player leaving a PMC raid, or one of its maps by transit: how it ended, then the bosses they
+    /// killed and the level they reached. When the outcome's switch is off, the first boss, or else the level, opens
+    /// the message.
     /// </summary>
     /// <param name="review">The raid's recording in Raid Review, when this message closes the raid and there is one.</param>
     /// <returns>The message, for <see cref="AddReview"/>. Null when there was nothing to say.</returns>
@@ -124,16 +125,35 @@ internal sealed class Chronicler(EventsConfig events, Locale locale, Names names
     /// <param name="review">The raid's recording in Raid Review, when there is one.</param>
     public void SquadExtracted(IReadOnlyList<RaidEnd> ends, string review = null)
     {
+        Squad(ends, review, "extractSquad",
+            ends.All(end => end.Outcome == RaidOutcome.RunThrough) ? ["extractSquadRunThrough", "extractSquad"] : ["extractSquad"]);
+    }
+
+    /// <summary>
+    /// The players who left a map together by transit, the raid going on on the next one: one line for all of them,
+    /// then the bosses they killed on that map. A player alone gets their own message. Transits are announced with
+    /// extractions: with that switch off, the bosses go out on their own.
+    /// </summary>
+    /// <param name="review">The map's recording in Raid Review, when there is one.</param>
+    public void SquadTransited(IReadOnlyList<RaidEnd> ends, string review = null)
+    {
+        Squad(ends, review, "transitSquad", events.Extraction ? ["transitSquad"] : []);
+    }
+
+    private void Squad(IReadOnlyList<RaidEnd> ends, string review, string key, string[] keys)
+    {
         var parts = new List<Spoken>();
         if (ends.Count > 1)
         {
             var location = ends[0].Location;
-            Add(parts, Speak("extractSquad", null,
-                ends.All(end => end.Outcome == RaidOutcome.RunThrough) ? ["extractSquadRunThrough", "extractSquad"] : ["extractSquad"],
+            var destination = ends[0].Destination;
+            Add(parts, Speak(key, null, keys,
                 ("squad", names.List(ends.Select(end => Names.Escape(end.Player)).ToList())),
                 ("count", ends.Count.ToString()),
                 ("map", names.Map(location)),
                 ("mapAt", names.MapAt(location)),
+                ("destination", names.Map(destination)),
+                ("destinationAt", names.MapAt(destination)),
                 ("raidTime", names.Duration(ends.Max(end => end.PlayTime)))));
         }
 
@@ -270,6 +290,15 @@ internal sealed class Chronicler(EventsConfig events, Locale locale, Names names
                     end.Outcome == RaidOutcome.RunThrough ? ["extractRunThrough", "extract"] : ["extract"],
                     ("player", player), ("map", map), ("mapAt", mapAt), ("raidTime", raidTime));
 
+            case RaidOutcome.Transit when events.Extraction:
+                return Speak("transit", null, ["transit"],
+                    ("player", player),
+                    ("map", map),
+                    ("mapAt", mapAt),
+                    ("destination", names.Map(end.Destination)),
+                    ("destinationAt", names.MapAt(end.Destination)),
+                    ("raidTime", raidTime));
+
             default:
                 return null;
         }
@@ -357,17 +386,24 @@ internal sealed class Chronicler(EventsConfig events, Locale locale, Names names
 
 internal enum RaidOutcome
 {
-    /// <summary>Nothing to announce: left the raid, or a transit to another map.</summary>
+    /// <summary>Nothing to announce: left the raid.</summary>
     None,
     Extracted,
     RunThrough,
     Died,
     Missing,
+
+    /// <summary>Left the map by transit: the raid goes on on another one.</summary>
+    Transit,
 }
 
-/// <summary>One player leaving a PMC raid, already turned into words.</summary>
+/// <summary>One player leaving a PMC raid, or one of its maps by transit, already turned into words.</summary>
+/// <param name="Location">The map the player leaves.</param>
+/// <param name="PlayTime">The time in raid, on every map since the raid started.</param>
 /// <param name="Death">Set when <paramref name="Outcome"/> is <see cref="RaidOutcome.Died"/>.</param>
+/// <param name="Bosses">The bosses killed on <paramref name="Location"/>: those of the maps before were told at their transit.</param>
 /// <param name="Level">The level reached in this raid, when it is new.</param>
+/// <param name="Destination">Where the transit leads, when <paramref name="Outcome"/> is <see cref="RaidOutcome.Transit"/>.</param>
 internal sealed record RaidEnd(
     string Player,
     string Location,
@@ -376,7 +412,8 @@ internal sealed record RaidEnd(
     DeathStory Death,
     IReadOnlyList<BossKill> Bosses,
     int? Level,
-    int Prestige);
+    int Prestige,
+    string Destination = null);
 
 /// <param name="Boss">The boss's name, as the listener knows it.</param>
 /// <param name="Hit">The body part, in words. Null when unknown.</param>

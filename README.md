@@ -26,13 +26,15 @@ Server-side only: players install nothing.
 | Disconnection | A player quits the game, or a game that dropped stays gone for `reconnectGraceMinutes`. The message gives the session's length. | `events.disconnect` |
 | Raid start | A PMC raid starts: one message for the whole Fika squad, with the map and the in-raid time. | `events.raidStart` |
 | Death | A player dies in a PMC raid: killer and what they were (scav, raider, boss...), weapon, body part, map, time in raid. The cause shows when it isn't the killer's bullet (bleeding, fall, mine...). Missing in action counts as a death. | `events.death` |
-| Extraction | Players extract from a PMC raid, run-throughs included: one message for everyone who got out, once the raid is over. | `events.extraction` |
+| Extraction | Players extract from a PMC raid, run-throughs included: one message for everyone who got out, once the raid is over. A transit to another map gets its own message too, one for the squad: who goes on, and where to. | `events.extraction` |
 | Level up | A player gains a level, in a raid or out of it (quest rewards). The prestige shows once the player has one. | `events.levelUp` |
 | Boss kill | A player kills a boss in a PMC raid: weapon, distance, body part. The Goons and the cultist priest count, the guards and Kaban's snipers don't. With TacticalToaster's Black Division mod, Wedge and every Black Division operator count too, each operator under their callsign: "Vector (Black Division)". | `events.bossKill` |
 
 A player's raid is told in one message: how it ended, then the bosses they killed and the level they reached in it. Bosses come out at that point, not when they fall: the server only learns about kills when the player leaves the raid.
 
 Deaths go out as they happen. Extractions wait for the end of the raid, when the Fika host leaves (Fika only lets the host leave once everyone else is out), and the squad gets a single message: who got out, then each one's bosses and level. A player who got out alone gets their own message.
+
+A transit ends a map, not the raid: the Fika match carries on to the next map. Fika only lets the squad through all together, everyone still alive, so the map is over for everybody. Its extractions go out then, followed by one message for the squad's transit, with the bosses killed on that map. The raid's time adds up over its maps, and each map's bosses are told once, at the end of that map: the game carries a raid's kills over from map to map.
 
 With the extraction or death switch off, the bosses and the level still go out, in a message of their own. A level reached outside a raid gets a message of its own too.
 
@@ -43,6 +45,8 @@ Quitting the game from its menu ends the session at once. A game that drops with
 Deaths get lines picked for the situation when one applies, from the most specific to the plain one: suicide (own grenade), friendly fire, fall, bleeding, explosion, a cause nobody fired (dehydration, radiation...), killed by a boss, within the first 2 minutes, head-eyes, by a scav.
 
 With [Raid Review](#raid-review) on the server, a raid's last message ends with a link to its recording.
+
+After midnight comes the night show: until 05:00, the radio's messages open with 🌃 instead of 📻. Deaths keep their 💀 and 🎯.
 
 **No pings, no notifications.** Every message goes out with Discord's *suppress notifications* flag and an empty `allowed_mentions`. Nobody gets pinged, not even by a nickname like `@everyone`.
 
@@ -91,7 +95,7 @@ When an update brings new settings, the next start adds them to your file with t
 | `events.disconnect` | `true` | Post disconnections. |
 | `events.raidStart` | `true` | Post PMC raid starts. |
 | `events.death` | `true` | Post deaths and missing in action. |
-| `events.extraction` | `true` | Post extractions. |
+| `events.extraction` | `true` | Post extractions and transits. |
 | `events.levelUp` | `true` | Post level-ups. |
 | `events.bossKill` | `true` | Post boss kills. |
 | `reconnectGraceMinutes` | `10` | How long a game that dropped without quitting can be gone and still be in the same session. |
@@ -113,6 +117,7 @@ With Ekky's [Raid Review](https://github.com/ekky-llc/spt-raid-review) installed
 > 🎞️ [Watch the raid on Raid Review](#raid-review)
 
 - **Which message.** The squad's extractions, which already wait for the end of the raid. When nobody got out, the raid's last death: it goes out as usual, and the link is added to it once the raid is over, so Discord marks it as edited.
+- **Transits.** Each map of the raid has a recording of its own. A map left by transit links to its recording in the transit's message, and the raid's last map gets its link as above.
 - **When.** The link only exists once the raid is over: each game sends its recording to Raid Review as it leaves the raid. Radio Norvinsk looks for it when the Fika host has left, the last one out, and waits up to 20 s more for it.
 - **Which recording.** Each player whose game runs Raid Review's plugin records the raid on their own. The link opens the host's recording, the only one with the bots' AI (SAIN, quests), or else the longest one. Without any recording, there is no link.
 - **Setup.** Set `raidReviewUrl` to Raid Review's page as your players open it in their browser: the server's address and Raid Review's `web_client_port` (7829 by default). The server can't guess the address its players use. While the setting is empty, the console says so at start.
@@ -129,6 +134,7 @@ Each key under `lines` holds several variants. They take turns by the week, so t
 - **Within the week**, the radio goes through all of them in random order before any comes back, and never says the same one twice in a row.
 - **Lines for a day of the week** go under `days`, by day (`monday` to `sunday`) then by key: `days.friday.connect` joins `lines.connect` on Fridays, with the same placeholders. Your own language's `lines.<key>` leaves out English's day lines for that key, so give it its own `days` too.
 - **The radio's day starts at 05:00**, server time: a Friday night session that runs past midnight still gets Friday's lines. Weeks start on Monday at 05:00. In Docker, set the container's `TZ` (e.g. `Europe/Paris`), or the server's time is UTC.
+- **From midnight to 05:00**, a line that opens with 📻 opens with `formats.nightIcon` (🌃) instead. Leave it empty for no night icon.
 
 Placeholders:
 
@@ -141,13 +147,15 @@ Placeholders:
 | `mia` | `{player}`, `{map}`, `{mapAt}`, `{raidTime}` |
 | `extract`, `extractRunThrough` | `{player}`, `{map}`, `{mapAt}`, `{raidTime}` |
 | `extractSquad`, `extractSquadRunThrough` | `{squad}`, `{count}`, `{map}`, `{mapAt}`, `{raidTime}` (the longest). `extractSquadRunThrough` when every one of them ran through. |
+| `transit` | `{player}`, `{map}`, `{mapAt}` (the map left), `{destination}`, `{destinationAt}` (the next one), `{raidTime}` (on every map so far) |
+| `transitSquad` | `{squad}`, `{count}`, `{map}`, `{mapAt}`, `{destination}`, `{destinationAt}`, `{raidTime}` (the longest) |
 | `levelUp` | `{player}`, `{level}` ("12", or "12 (prestige 1)" once the player has prestiged) |
 | `bossKill` | `{player}`, `{boss}`, `{weapon}`, `{distance}`, `{map}`, `{mapAt}` |
 | `endBoss`, `endBossShort` | `{player}`, `{boss}`, `{details}` ("RSASS, 15 m, head 🎯"). `endBossShort` when nothing is known of the shot. |
 | `endBosses` | `{player}`, `{bosses}` |
 | `endLevel` | `{player}`, `{level}` |
 
-An end-of-raid message opens with the outcome's line (`extract`, `extractSquad`, `death`...) and adds the `end…` lines after it, so those carry no 📻. When the outcome isn't announced, `bossKill` or `levelUp` opens it instead. A killed boss stands out: its name goes through `formats.bossName` (bold), and its `endBoss` or `endBosses` line through `formats.bossLine`, on a line of its own (a quote with 👑). Deaths open with 💀 instead of 📻, head-eyes deaths with 🎯, and a hit to the head reads "head 🎯" wherever it is told (`formats.headHit`). The link to a raid's recording comes last, on a line of its own, from `formats.raidReview` (`{url}`).
+An end-of-raid message opens with the outcome's line (`extract`, `extractSquad`, `transit`, `death`...) and adds the `end…` lines after it, so those carry no 📻. When the outcome isn't announced, `bossKill` or `levelUp` opens it instead. A killed boss stands out: its name goes through `formats.bossName` (bold), and its `endBoss` or `endBosses` line through `formats.bossLine`, on a line of its own (a quote with 👑). Deaths open with 💀 instead of 📻, head-eyes deaths with 🎯, and a hit to the head reads "head 🎯" wherever it is told (`formats.headHit`). The link to a raid's recording comes last, on a line of its own, from `formats.raidReview` (`{url}`).
 
 `{mapAt}` is the map with its preposition, from `mapsAt` ("on Customs", "sur Customs"). The other sections (`maps`, `roles`, `bodyParts`, `headSegments`, `causes`, `labels`, `formats`) name what the game only gives as ids. Weapon names come from the game's own translations.
 

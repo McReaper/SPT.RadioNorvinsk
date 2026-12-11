@@ -11,7 +11,8 @@
     "bossName": "**{boss}**",
     "bossLine": "> 👑 {line}",
     "headHit": "{hit} 🎯",
-    "raidReview": "🎞️ [Revoir le raid sur Raid Review](<{url}>)"
+    "raidReview": "🎞️ [Revoir le raid sur Raid Review](<{url}>)",
+    "nightIcon": "🌃"
   },
   "labels": {
     "map": "Map",
@@ -471,6 +472,26 @@
       "📻 {squad} ressortent déjà {mapAt}, après {raidTime}. Pas même le temps de finir un café.",
       "📻 Visite de courtoisie {mapAt} pour {squad} : on entre, on dit bonjour, on repart.",
       "📻 {squad} font l'aller-retour {mapAt} en {raidTime}. Personne n'a rien vu passer."
+    ],
+    "transit": [
+      "📻 Alors, {player} ne rentre pas tout de suite : après {raidTime} {mapAt}, cap sur {destination} par le transit.",
+      "📻 On me signale que {player} vient de prendre le transit {mapAt}. Prochain arrêt : {destination}.",
+      "📻 Tiens, {player} quitte {map} sans repasser par la planque, et file tout droit {destinationAt}.",
+      "📻 Pas de retour à la maison pour {player} : après {raidTime} {mapAt}, c'est le transit vers {destination}.",
+      "📻 {player} enchaîne : après {map}, ce sera {destination}. Le transit vient de partir.",
+      "📻 Les nouvelles vont vite : {player} vient de quitter {map} par le transit. On attend son arrivée {destinationAt}.",
+      "📻 Le raid continue pour {player}, qui quitte {map} pour {destination} par le transit.",
+      "📻 {player} en a fini avec {map}, mais pas avec le raid : le transit l'emmène {destinationAt}."
+    ],
+    "transitSquad": [
+      "📻 Alors, {squad} ne rentrent pas tout de suite : après {raidTime} {mapAt}, cap sur {destination} par le transit.",
+      "📻 On me signale que {squad} viennent de prendre le transit {mapAt}. Prochain arrêt : {destination}.",
+      "📻 Tiens, {squad} quittent {map} sans repasser par la planque, et filent tout droit {destinationAt}.",
+      "📻 Pas de retour à la maison pour {squad} : après {raidTime} {mapAt}, c'est le transit vers {destination}.",
+      "📻 {squad} enchaînent : après {map}, ce sera {destination}. Le transit vient de partir, et il est complet.",
+      "📻 Les nouvelles vont vite : {squad} viennent de quitter {map} par le transit. On attend leur arrivée {destinationAt}.",
+      "📻 Le raid continue pour {squad}, qui quittent {map} pour {destination} par le transit.",
+      "📻 {squad} en ont fini avec {map}, mais pas avec le raid : le transit les emmène {destinationAt}."
     ],
     "levelUp": [
       "📻 Petite info en passant : {player} passe niveau {level}.",

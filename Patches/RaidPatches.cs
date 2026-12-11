@@ -6,7 +6,9 @@ using HarmonyLib;
 using SPTarkov.Reflection.Patching;
 using SPTarkov.Server.Core.Controllers;
 using SPTarkov.Server.Core.Models.Common;
+using SPTarkov.Server.Core.Models.Eft.Common.Tables;
 using SPTarkov.Server.Core.Models.Eft.Match;
+using SPTarkov.Server.Core.Services.Bot;
 
 namespace RadioNorvinsk.Patches;
 
@@ -40,6 +42,24 @@ public class LocalRaidEndPatch : AbstractPatch
     public static void Prefix(MongoId sessionId, EndLocalRaidRequestData request)
     {
         PatchContext.Guard("Raid end", () => PatchContext.Raids?.OnLocalRaidEnd(sessionId, request));
+    }
+}
+
+/// <summary>
+/// SPT hands every bot it generates to its bot cache, a raid's bots as the raid's host asks for them: remembers who
+/// they are, to name a player's killer at the end of the raid.
+/// </summary>
+public class BotGeneratedPatch : AbstractPatch
+{
+    protected override MethodBase GetTargetMethod()
+    {
+        return AccessTools.Method(typeof(MatchBotDetailsCacheService), nameof(MatchBotDetailsCacheService.CacheBot));
+    }
+
+    [PatchPrefix]
+    public static void Prefix(BotBase botToCache)
+    {
+        PatchContext.Guard("Bot generation", () => PatchContext.Bots?.Add(botToCache));
     }
 }
 

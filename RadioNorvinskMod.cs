@@ -68,10 +68,13 @@ public class RadioNorvinskMod(
         // Raid Review is optional: without it, raids simply go without a link to their recording.
         var reviews = ReviewLinks.Create(config.RaidReviewUrl, logger);
 
+        var bots = new BotRoster();
+
         PatchContext.Logger = logger;
         PatchContext.Sessions = new SessionTracker(grace, chronicler, saveServer, logger);
         PatchContext.Levels = levels;
-        PatchContext.Raids = new RaidReporter(chronicler, levels, new ExtractionGroups(chronicler, reviews, logger), saveServer,
+        PatchContext.Bots = bots;
+        PatchContext.Raids = new RaidReporter(chronicler, levels, new ExtractionGroups(chronicler, reviews, logger), bots, saveServer,
             profileHelper, weatherHelper);
 
         AbstractPatch[] patches =
@@ -81,6 +84,7 @@ public class RadioNorvinskMod(
             new PlayerLoggedOutPatch(),
             new LocalRaidStartPatch(),
             new LocalRaidEndPatch(),
+            new BotGeneratedPatch(),
             new MatchStatusPatch(),
             new MatchDeletedPatch(),
             new LevelRecalculatedPatch(),
