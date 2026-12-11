@@ -1,3 +1,4 @@
+using System;
 using System.Reflection;
 using FikaServer.Models.Enums;
 using FikaServer.Services;
@@ -68,9 +69,19 @@ public class MatchStatusPatch : AbstractPatch
         return AccessTools.Method(typeof(MatchService), nameof(MatchService.SetMatchStatus));
     }
 
+    // No lambda here, unlike the other patches. A lambda would capture `status`, a Fika enum, in a field of a
+    // compiler-made class. SPT lays out every class of a mod's DLL as it loads it, one mod folder at a time, in the
+    // order the disk lists them. On a Linux server Fika's folder can come after this one, and the whole mod was refused.
     [PatchPrefix]
     public static void Prefix(MatchService __instance, MongoId matchId, EFikaMatchStatus status)
     {
-        PatchContext.Guard("Match status", () => PatchContext.Raids?.OnMatchStatus(matchId, __instance.GetMatch(matchId), status));
+        try
+        {
+            PatchContext.Raids?.OnMatchStatus(matchId, __instance.GetMatch(matchId), status);
+        }
+        catch (Exception ex)
+        {
+            PatchContext.Logger?.Error("[Radio Norvinsk] Match status failed.", ex);
+        }
     }
 }
